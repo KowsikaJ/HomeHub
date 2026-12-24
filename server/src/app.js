@@ -45,6 +45,11 @@ app.use(
   express.static(uploadsDir)
 );
 
+// Root status route
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'HomeHub API' });
+});
+
 // Health check route
 app.get('/api/v1/health', (req, res) => {
   res.json({ status: 'ok' });
