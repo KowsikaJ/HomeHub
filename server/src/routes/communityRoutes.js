@@ -43,8 +43,18 @@ router.get('/:id', async (req, res, next) => {
 router.post('/', protect, async (req, res, next) => {
   try {
     const userId = req.user.id || req.user._id;
+
+    if (!req.body.description || !req.body.description.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description field is mandatory',
+      });
+    }
+
     const community = await Community.create({
       ...req.body,
+      description: req.body.description.trim(),
+      createdBy: userId, // fixes Community validation failed: createdBy is required
       creator: userId,
       members: [userId],
     });
@@ -78,7 +88,7 @@ router.post('/:id/join', protect, async (req, res, next) => {
 
       // Notify community creator when a new member joins
       await createNotification({
-        recipient: community.creator || community.createdBy || community.owner,
+        recipient: community.createdBy || community.creator || community.owner,
         sender: userId,
         type: 'community_join',
         message: `${req.user.name || 'Someone'} joined your community "${community.name}"`,
@@ -109,7 +119,7 @@ router.delete('/:id', protect, async (req, res, next) => {
     }
 
     const ownerId = String(
-      community.creator || community.createdBy || community.owner || ''
+      community.createdBy || community.creator || community.owner || ''
     );
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin === true;
 
